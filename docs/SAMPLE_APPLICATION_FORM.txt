@@ -1,0 +1,24 @@
+LOANLENS
+LOAN APPLICATION FORM
+
+Application number: LOS-EXAMPLE-001
+Application status: APPROVED
+Customer ID: 1001
+Customer name: Example Applicant
+Date of birth: 1992-08-14
+Mobile: 0000000000
+Address: Example Address, Example City
+
+Product: PERSONAL
+Branch: BR-01 (Central)
+Requested amount: INR 2,50,000.00
+Tenure: 36 months
+Monthly income: INR 75,000.00
+Existing monthly obligations: INR 12,000.00
+Annual interest rate: 12.00%
+Proposed EMI: INR 8,303.00
+FOIR: 27.0707%
+
+Customer declaration: The information provided above is accurate to the best of my knowledge.
+
+Applicant signature: __________________________    Date: ______________

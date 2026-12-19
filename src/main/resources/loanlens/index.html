@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142D38">
+  <title>LoanLens | Lending workspace</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="LoanLens overview"><span class="brand-mark">L</span><span>LoanLens<small>LENDING WORKSPACE</small></span></a>
+      <nav class="navigation" aria-label="Primary navigation">
+        <button data-view="overview" class="nav-item active"><span>◫</span>Overview</button>
+        <button data-view="customers" class="nav-item"><span>♙</span>Customers</button>
+        <button data-view="applications" class="nav-item"><span>▤</span>Applications</button>
+        <button data-view="reports" class="nav-item"><span>▥</span>Reports</button>
+        <button data-view="automation" class="nav-item"><span>⟳</span>Automation</button>
+        <button data-view="settings" class="nav-item"><span>⚙</span>Settings</button>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">LOANLENS · LENDING WORKSPACE</p><h1 id="page-title">Overview</h1></div>
+        <div class="top-actions"><span id="business-date" class="date-pill">—</span><button class="avatar" title="Loan officer">LO</button></div>
+      </header>
+      <section id="workspace" aria-live="polite"><div class="loading">Loading live portfolio…</div></section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>

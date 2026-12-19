@@ -1,0 +1,57 @@
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+**/secrets/
+credentials.*
+credentials.json
+*.credentials
+*.token
+.my.cnf
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+application-local.properties
+*.local.properties
+
+# Local databases, dumps, backups, and repair evidence
+database/backups/
+database/repair_plan/
+references/
+*.sql.gz
+*.dump
+*.bak
+*.backup
+*.bkp
+*.pdf
+
+# Customer data and generated output
+reports/
+reports-demo/
+customer-data/
+customer_data/
+**/application-forms/
+pending_applications_*.csv
+*.csv
+
+# Build output and packaged binaries
+target/
+**/target/
+build/
+out/
+node_modules/
+generated-sources/
+generated-test-sources/
+*.class
+*.jar
+*.war
+
+# IDE, runtime, and diagnostic files
+.vscode/
+.idea/
+.github/
+*.log
+hs_err_pid*
+replay_pid*
