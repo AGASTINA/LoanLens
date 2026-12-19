@@ -1,4 +1,4 @@
-#Newgen Mini Loan Origination System
+# Newgen Mini Loan Origination System
 ## LoanLens
 
 LoanLens is a Java-based loan origination system for customer onboarding,
