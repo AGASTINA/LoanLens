@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "src/main/resources/loanlens",
+  "rewrites": [
+    { "source": "/assets/app.css", "destination": "/app.css" },
+    { "source": "/assets/app.js", "destination": "/app.js" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

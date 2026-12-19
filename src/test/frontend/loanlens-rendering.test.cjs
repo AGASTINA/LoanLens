@@ -92,3 +92,17 @@ test("API route errors are presented without raw server wording", async () => {
     /This feature is unavailable/
   );
 });
+
+test("a non-JSON Vercel fallback reports that the Java backend is unavailable", async () => {
+  const { context } = createHarness();
+  await new Promise(resolve => setImmediate(resolve));
+  context.fetch = async () => ({
+    ok: true,
+    status: 200,
+    headers: { get: () => "text/html" }
+  });
+  await assert.rejects(
+    vm.runInNewContext('api("/api/dashboard")', context),
+    /backend.*frontend only/i
+  );
+});

@@ -6,6 +6,7 @@ let view = "overview";
 let selectedApplicationId = null;
 let selectedCustomerId = null;
 let toastTimer;
+const backendUnavailableMessage = "Unable to connect to the LoanLens backend. This Vercel deployment hosts the frontend only; run the Java service locally or configure a hosted API.";
 
 const reportNames = {
   register: "Application register",
@@ -32,8 +33,16 @@ document.querySelectorAll(".nav-item").forEach(button => {
 });
 
 async function api(path, options = {}) {
-  const response = await fetch(path, options);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch (error) {
+    throw new Error(backendUnavailableMessage);
+  }
   const type = response.headers.get("content-type") || "";
+  if (!type.includes("json")) {
+    throw new Error(backendUnavailableMessage);
+  }
   if (!response.ok) {
     const body = type.includes("json") ? await response.json() : { error: await response.text() };
     const message = body.error || `Request failed (${response.status})`;
