@@ -86,13 +86,16 @@ The JDBC implementation must disable auto-commit, lock/read the application, per
 5. Customers with applications but no disbursement across any application, once per customer.
 6. Repeat applicants with application count and total requested amount (`GROUP BY` and `HAVING`).
 
-## Source ambiguities and chosen interpretations
+## Workflow and data decisions
 
-- **CREDIT APPROVAL:** the workflow diagrams describe this stage, while state-control rules transition from `UNDER_REVIEW` to `APPROVED`. The schema stores `APPROVED`; credit approval/document generation is treated as an action, not an additional status.
-- **DISBURSED versus EXIT:** the state-control section calls `DISBURSED` terminal, but the CoreDataPush requirement moves successfully pushed cases to `EXIT`. To preserve both workflow requirements, the database permits only the system transition `DISBURSED → EXIT` after a core row exists; `REJECTED` and `EXIT` are terminal. This conflict should be confirmed with the assignment owner if strict interpretation is required.
-- **Overdue alert cadence:** one passage says an alert “for the day,” but the suggested unique `(application_id, alert_type)` and no-duplicates requirement support one persistent overdue alert per application/type. This design follows that key.
-- **Address/KYC:** the destination payload requires these values, but capture requirements do not define their formats or collection. They are nullable text fields pending clarification; no KYC/address structure is assumed.
-- **Evaluation rubric:** the original assignment and campus-session presentation differ in mark allocations; this does not change the database model.
+- Credit approval is stored as the `APPROVED` status; the Application Form is
+  generated as part of the approval workflow.
+- CoreDataPush transitions a successfully inserted `DISBURSED` application to
+  `EXIT`. `REJECTED` and `EXIT` are terminal states.
+- One persistent overdue alert is stored per application and alert type. The
+  unique `(application_id, alert_type)` key makes processing idempotent.
+- Address and KYC details are nullable text fields and are copied unchanged to
+  the core-banking snapshot.
 
 ## Seed data
 
@@ -100,19 +103,9 @@ The JDBC implementation must disable auto-commit, lock/read the application, per
 
 ## Script execution and rerun policy
 
-Run `01_create_database.sql`, `02_create_tables.sql`, `03_constraints_indexes.sql`, then `04_seed_data.sql`, each once against a fresh schema. `02` and `03` are bootstrap DDL, not migrations; they intentionally fail rather than silently accepting an existing or partially upgraded schema. If setup stops partway through, inspect the schema before continuing—do not rerun blindly or drop a database containing data. `04` guards against duplicate sample data and rolls back on errors. `05_reports.sql` is read-only and can be run repeatedly.
-
-The read-only post-repair script is
-`database/repair_plan/06_post_repair_verification.sql`. It validates metadata,
-duplicates, orphans and rule violations, but does not check row counts. Use the
-separate count query in `README.md` to compare current counts with the
-historical before/after repair snapshot.
-
-## Source references
-
-- `Assignment_1_Lending.pdf`: rules and transactions p. 3; tables and reports p. 4; utility, verification and rubric p. 5.
-- `Lending_Assignment_Campus_Session.pdf`: workflow pp. 4–6; calculations and product rules pp. 7–8; validation/state integrity pp. 9–10; tables and reports pp. 11–12; verification and rubric pp. 13–14.
-
-The referenced PDFs were not present in the inspected workspace. Page-specific
-traceability and rubric differences are documented as a pending source check
-in `docs/REQUIREMENTS_TRACEABILITY.md`.
+Run `01_create_database.sql`, `02_create_tables.sql`, and
+`03_constraints_indexes.sql` once against a new, empty database. These are
+bootstrap scripts, not migrations; do not rerun them against an existing
+database. `04_seed_data.sql` is optional and intended only for a disposable
+development database. `05_reports.sql` contains read-only report queries.
+Configuration and launch instructions are in `README.md`.

@@ -1,138 +1,82 @@
-# Newgen Mini Loan Origination System
+# LoanLens
 
-A Java 17+, JDBC and MySQL console application for customer onboarding, loan
-eligibility, application review, disbursement, reporting and utility processing.
+LoanLens is a Java-based loan origination system for customer onboarding,
+eligibility assessment, credit review, disbursement, reporting, and core-banking
+handoff. Operators can use the interactive console or the browser-based LoanLens
+workspace. Both interfaces use the same services and MySQL database.
 
-## Requirements
+## Features
 
-- JDK 17 or newer.
-- Maven 3.9 or newer.
-- MySQL 8.0.16 or newer with the existing `newgen_mini_los` schema.
+- Customer registration, search, and application management.
+- Configurable PERSONAL and EDUCATION loan rules with EMI and FOIR assessment.
+- Credit decisions with rejection reasons, generated application forms, and
+  application history.
+- Full disbursement recording and restart-safe core-banking handoff.
+- Six reports with filtering, branch grouping, and CSV export.
+- Scheduled overdue review checks and persistent, duplicate-safe alerts.
+- Loopback-only web interface and HTTP API.
 
-The application does not create, drop, seed or migrate the configured database
-when it starts.
+## Technology
+
+- Java 17+
+- Maven 3.9+
+- MySQL 8.0.16+
+- JDBC, JUnit 5, and Testcontainers
+- JDK `HttpServer`, HTML, CSS, and vanilla JavaScript
+
+## Architecture
+
+The console and web API share the customer, loan, eligibility, report, form,
+and utility services. Repository classes access MySQL through JDBC; application
+state changes and their audit records are committed transactionally. Database
+constraints and triggers enforce key lifecycle and integrity rules.
+
+See [System Architecture](docs/SYSTEM_ARCHITECTURE.md) and
+[Database Design](DATABASE_DESIGN.md).
 
 ## Database setup
 
-For a **new, empty installation only**, run `01_create_database.sql`,
-`02_create_tables.sql`, and `03_constraints_indexes.sql` in that order. The
-bootstrap scripts are not migrations and must not be rerun against an existing
-schema. `03_constraints_indexes.sql` uses RESTRICT foreign-key actions; do not
-use an older copy containing `ON UPDATE CASCADE` on the generated-key source.
-Seed data is optional and should only be loaded into a disposable development
-database.
-
-For an existing installation, do not rerun bootstrap, repair, seed, backup, or
-foreign-key matrix scripts. The application uses the schema selected by
-`LOS_DB_URL`.
-
-The post-repair verification script is read-only. Run it from CMD in the
-project directory and enter the MySQL password at the prompt:
+Create a **new, empty** MySQL database using the bootstrap scripts in order:
 
 ```cmd
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -h localhost -P 3306 -u root -p --database=newgen_mini_los --batch --raw --verbose < "database\repair_plan\06_post_repair_verification.sql" > "database\repair_plan\06_post_repair_verification_results.txt" 2>&1
+mysql -u root -p < 01_create_database.sql
+mysql -u root -p newgen_mini_los < 02_create_tables.sql
+mysql -u root -p newgen_mini_los < 03_constraints_indexes.sql
 ```
 
-The script does not check table row counts. Run this separate read-only query
-to capture the current counts (and compare with the historical 15-row repair
-snapshot; account for valid changes since that snapshot):
+These examples assume the MySQL command-line client is on `PATH`.
 
-```cmd
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -h localhost -P 3306 -u root -p --database=newgen_mini_los --batch --raw --execute="SELECT 'customer' AS table_name, COUNT(*) AS row_count FROM customer UNION ALL SELECT 'loan_application', COUNT(*) FROM loan_application UNION ALL SELECT 'disbursement', COUNT(*) FROM disbursement UNION ALL SELECT 'application_history', COUNT(*) FROM application_history UNION ALL SELECT 'system_alert', COUNT(*) FROM system_alert UNION ALL SELECT 'utility_run', COUNT(*) FROM utility_run UNION ALL SELECT 'ng_core_banking', COUNT(*) FROM ng_core_banking"
-```
+These are one-time setup scripts, not migrations. Do not run them against an
+existing database. The application does not create, drop, seed, or migrate its
+configured database at startup. `04_seed_data.sql` is optional illustrative
+data for a disposable development database only. `05_reports.sql` contains
+read-only report queries.
 
-## Configuration
+## Secure configuration
 
-`src/main/resources/application.properties` contains non-secret defaults:
-database URL, utility schedule, output directory and product rules. Override
-values with environment variables:
+The default database name is `newgen_mini_los`. Configure the connection with
+environment variables:
 
-- `LOS_DB_URL` (default: `jdbc:mysql://localhost:3306/newgen_mini_los?serverTimezone=UTC`)
-- `LOS_DB_USER`
-- `LOS_DB_PASSWORD` (required; never store it in source control)
-- `LOS_BUSINESS_DATE` (optional fixed date in `yyyy-MM-dd`; blank uses today's date)
-- `LOS_OUTPUT_DIRECTORY` (default: `reports`)
-- `LOS_UTILITY_DAILY_TIME` (default: `09:00`)
-- `LOS_CORE_POLL_SECONDS` (default: `30`)
+- `LOS_DB_URL` — JDBC URL (default:
+  `jdbc:mysql://localhost:3306/newgen_mini_los?serverTimezone=UTC`)
+- `LOS_DB_USER` — MySQL user
+- `LOS_DB_PASSWORD` — required password; keep it out of source control
+- `LOS_OUTPUT_DIRECTORY` — generated output directory (default: `reports`)
+- `LOS_BUSINESS_DATE` — optional business date in `yyyy-MM-dd`
+- `LOS_UTILITY_DAILY_TIME` — daily overdue run time (default: `09:00`)
+- `LOS_CORE_POLL_SECONDS` — core handoff polling interval (default: `30`)
 
-Product-specific settings are in `application.properties`, for example
-`rules.personal.minimum.amount` and `rules.education.annual.rate`.
+Product rule defaults are in `src/main/resources/application.properties`.
+Override connection secrets through the environment; do not put passwords in
+that file.
 
-PowerShell can prompt for the password without echoing it, then start the app:
+In PowerShell, enter the password without echoing it and remove it from the
+environment after launch:
 
 ```powershell
-$secure = Read-Host "MySQL password" -AsSecureString
-$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try { $env:LOS_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-$env:LOS_DB_USER = "root"
 $env:LOS_DB_URL = "jdbc:mysql://localhost:3306/newgen_mini_los?serverTimezone=UTC"
-mvn exec:java
-```
-
-## Build, tests and launch
-
-```powershell
-mvn test
-mvn package
-mvn exec:java
-```
-
-The console remains the default. Start LoanLens with
-`mvn exec:java -Dexec.args="--web"`; it binds to loopback at
-`http://localhost:8080` (override with `LOANLENS_PORT`) and shares the existing
-services, repositories and background utilities. No CORS is enabled.
-
-Enable the LoanLens business-date simulator only against an isolated
-`newgen_mini_los_test_*` or `newgen_mini_los_demo_*` schema with
-`LOANLENS_DEMO_MODE=true`. Startup rejects this mode for the live database.
-
-The MySQL workflow integration test uses an ephemeral MySQL 8.0.46 Testcontainers
-container by default, or the isolated local schema described below. It never
-connects to or modifies the configured live application database. Unit tests
-do not need Docker or database credentials.
-
-### Local MySQL integration test (when Docker is unavailable)
-
-Use a new, empty schema for each local integration run. The test validates that
-the schema name starts with `newgen_mini_los_test_` and refuses to initialize a
-schema containing tables. It creates the seven tables, constraints and
-triggers from the bootstrap scripts, then leaves the test data in that schema
-for review. It does not drop schemas or connect to `newgen_mini_los`.
-
-From CMD in the project directory, create an isolated schema; `-p` prompts for
-the MySQL password without putting it in the command:
-
-```cmd
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -h localhost -P 3306 -u root -p --execute="CREATE DATABASE newgen_mini_los_test_20261219_130000 CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-```
-
-In PowerShell, set the test connection and enter the password through a
-non-echoing secure prompt, then run the integration test:
-
-```powershell
-$env:LOS_TEST_DB_URL = "jdbc:mysql://localhost:3306/newgen_mini_los_test_20261219_130000?serverTimezone=UTC"
-$env:LOS_TEST_DB_USER = "root"
-$secure = Read-Host "MySQL test password" -AsSecureString
-$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-    $env:LOS_TEST_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-    mvn test
-}
-finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
-    Remove-Item Env:LOS_TEST_DB_PASSWORD -ErrorAction SilentlyContinue
-}
-```
-
-This local mode runs the same `MySqlWorkflowIntegrationTest` as Testcontainers.
-After it passes, launch the console against that test schema (not the live
-database) from PowerShell:
-
-```powershell
-$env:LOS_DB_URL = "jdbc:mysql://localhost:3306/newgen_mini_los_test_20261219_130000?serverTimezone=UTC"
 $env:LOS_DB_USER = "root"
-$secure = Read-Host "MySQL test password" -AsSecureString
+$secure = Read-Host "MySQL password" -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
     $env:LOS_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
@@ -144,45 +88,52 @@ finally {
 }
 ```
 
-## Console workflow
+Use a dedicated isolated test database for integration testing; never point
+tests at a live or populated application database. Business-date simulation
+(`LOANLENS_DEMO_MODE=true`) is restricted to dedicated test/demo database names.
 
-The menu supports customer registration and search, draft creation/editing,
-eligibility submission, review and credit decision, Application Form
-generation, disbursement, status/history lookup, all six reports, manual
-overdue processing, CoreDataPush processing and exit.
+## Build, test, and launch
 
-Approval generates an Application Form under
-`reports/application-forms/`. Report CSV exports are written under
-`reports/reports/`. The daily overdue utility writes
-`reports/pending_applications_yyyyMMdd.csv` with an `OverdueFlag` column.
+Run from the project directory:
 
-The application schedules the overdue utility daily at
-`utility.daily.time`, processes the CoreDataPush queue at the configured poll
-interval and shuts down its background scheduler when the console exits.
+```powershell
+mvn test
+mvn package
+```
 
-## LoanLens web workflow
+The MySQL workflow integration test uses an ephemeral MySQL Testcontainers
+instance when Docker is available. If Docker is unavailable, that integration
+test is skipped unless the dedicated isolated test connection variables
+`LOS_TEST_DB_URL`, `LOS_TEST_DB_USER`, and `LOS_TEST_DB_PASSWORD` are supplied.
+Use a newly created, empty test schema for each local integration run; the test
+checks the schema name and refuses to initialize a schema that already has
+tables. Unit tests require neither MySQL credentials nor Docker.
 
-LoanLens is a Java 17 `HttpServer` with HTML, CSS and vanilla JavaScript. It
-provides a live action dashboard, customer and application search, draft
-creation/editing, Java-calculated eligibility what-if, a loan passport and
-audit timeline, all report views and CSV downloads, manual automation controls,
-and isolated-demo date simulation.
+Start the console:
 
-## Project documentation
+```powershell
+mvn exec:java
+```
 
-See [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md),
-[docs/ER_DIAGRAM.md](docs/ER_DIAGRAM.md),
-[docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md),
-[docs/UTILITIES.md](docs/UTILITIES.md),
-[docs/TEST_CASES.md](docs/TEST_CASES.md),
-[docs/SAMPLE_REPORTS.md](docs/SAMPLE_REPORTS.md),
-[docs/SAMPLE_APPLICATION_FORM.txt](docs/SAMPLE_APPLICATION_FORM.txt),
-[docs/ASSIGNMENT_PRESENTATION.md](docs/ASSIGNMENT_PRESENTATION.md),
-[docs/LoanLens_LOS_Presentation.pptx](docs/LoanLens_LOS_Presentation.pptx),
-[docs/CLEANUP_PLAN.md](docs/CLEANUP_PLAN.md), and
-[docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md).
+Start the web workspace instead:
 
-The two assignment PDFs referenced by `DATABASE_DESIGN.md` were not present in
-the inspected workspace. The traceability checklist therefore maps the
-requirements provided in the project documentation and task request; verify
-page-specific rubric wording against the original PDFs before submission.
+```powershell
+mvn exec:java -Dexec.args="--web"
+```
+
+The web server binds to loopback at `http://localhost:8080`. Set
+`LOANLENS_PORT` to choose another port. Background overdue and core-banking
+utilities run with the application.
+
+## Documentation
+
+- [Business Rules](docs/BUSINESS_RULES.md)
+- [Database Design](DATABASE_DESIGN.md)
+- [Entity Relationship Diagram](docs/ER_DIAGRAM.md)
+- [System Architecture and Workflow](docs/SYSTEM_ARCHITECTURE.md)
+- [Utility Operations](docs/UTILITIES.md)
+- [Test Cases](docs/TEST_CASES.md)
+- [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md)
+- [Sample Reports](docs/SAMPLE_REPORTS.md)
+- [Sample Application Form](docs/SAMPLE_APPLICATION_FORM.txt)
+- [Presentation](docs/LoanLens_LOS_Presentation.pptx)

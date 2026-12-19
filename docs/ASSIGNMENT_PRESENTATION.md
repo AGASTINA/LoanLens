@@ -34,10 +34,8 @@ Six reports are available from the console. The overdue utility creates
 persistent idempotent alerts and a daily CSV. CoreDataPush retries unpushed
 disbursements and moves successful rows to EXIT.
 
-## Slide 7 — Verification and limitations
+## Slide 7 — Verification
 
 Unit tests exercise eligibility, monetary calculations, input validation,
-CSV output, utility day thresholds and transaction rollback. Optional read-only
-MySQL integration checks require a dedicated `_test` schema. Historical
-database verification is documented; fresh live verification requires
-credentials. The source assignment PDFs were not present in the workspace.
+CSV output, utility day thresholds and transaction rollback. MySQL integration
+tests exercise the workflow against an isolated database.

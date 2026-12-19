@@ -1,8 +1,12 @@
 # Test cases and execution results
 
-## Latest execution
+## Recorded execution
 
-Commands: `mvn test` and `mvn package` using JDK 17.0.21 and Maven 3.9.11.
+The previously recorded `mvn test` run completed with 23 passed, 0 failed,
+0 errors, and 0 skipped. The isolated MySQL workflow integration test and
+`mvn package` were also recorded as successful. These are historical results,
+not a new run performed during documentation cleanup. To run the current suite,
+use `mvn test` as described in the README.
 
 | Result | Count |
 |---|---:|
@@ -11,11 +15,6 @@ Commands: `mvn test` and `mvn package` using JDK 17.0.21 and Maven 3.9.11.
 | Errors | 0 |
 | Skipped | 0 |
 | Total | 23 |
-
-`mvn test` with the isolated local MySQL configuration completed with
-**BUILD SUCCESS**: 23 passed, 0 failed, 0 errors, 0 skipped (7.118 s).
-`mvn package` also completed successfully. No live or restored database was
-used.
 
 ## Unit test cases
 
@@ -39,13 +38,10 @@ used.
 | LoanLens static HTTP serving | Serve UI and script over loopback HTTP | Passed |
 | Demo business date | Allow only when explicitly enabled | Passed |
 
-## Isolated MySQL workflow integration
+## MySQL workflow integration coverage
 
-`MySqlWorkflowIntegrationTest` ran against the empty isolated schema
-`newgen_mini_los_test_20261219_140000` (Dockerless local mode). Its empty-schema
-guard passed before initialization, then all seven expected tables were
-confirmed. Test passed in 3.354 s. It exercises backend services and the
-LoanLens HTTP workflow:
+`MySqlWorkflowIntegrationTest` exercises backend services and the LoanLens HTTP
+workflow against an isolated MySQL database:
 
 - Unique mobile and one-active-application constraints.
 - Invalid status transition rejection and rollback.
@@ -63,6 +59,6 @@ LoanLens HTTP workflow:
 - LoanLens API customer creation, draft submission, approval, Application Form,
   disbursement, CoreDataPush to EXIT, dashboard/passport reads and report CSV.
 
-Expected and actual result: the complete scenario passed without touching the
-live application database. The test schema is now populated and must not be
-reused for another integration run.
+Use a new, empty test database for each local integration run. The test refuses
+to initialize a schema that already contains tables and does not connect to the
+configured application database.

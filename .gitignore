@@ -20,6 +20,7 @@ application-local.properties
 database/backups/
 database/repair_plan/
 references/
+docs/CLEANUP_PLAN.md
 *.sql.gz
 *.dump
 *.bak

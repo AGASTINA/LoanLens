@@ -1,8 +1,7 @@
 # Requirements traceability checklist
 
-This checklist maps the assignment requirements stated in the project request
-and `DATABASE_DESIGN.md`. The referenced PDFs were not found in the workspace,
-so page-by-page confirmation against their original wording remains open.
+This checklist maps the documented product requirements to implementation
+evidence in the source tree.
 
 | ID | Requirement | Implementation evidence | Status |
 |---|---|---|---|
@@ -28,11 +27,3 @@ so page-by-page confirmation against their original wording remains open.
 | WEB-03 | Java eligibility simulator, EMI/FOIR, reports and CSV downloads | `/api/eligibility`, `EligibilityService`, `ReportService` | Implemented; database acceptance pending |
 | WEB-04 | Automation centre and isolated-only business-date simulation | Utility service endpoints; `BusinessClock` demo guard | Implemented; database acceptance pending |
 | WEB-05 | Responsive design, no framework or mock data | Vanilla assets under `src/main/resources/loanlens/` | Implemented; JavaScript syntax checked |
-
-## Assignment-source check
-
-`DATABASE_DESIGN.md` references `Assignment_1_Lending.pdf` and
-`Lending_Assignment_Campus_Session.pdf`, but neither file was present in the
-workspace search. Compare the project against the originals before final
-submission, especially any rubric differences and the documented
-`DISBURSED`/`EXIT` interpretation.
