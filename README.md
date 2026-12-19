@@ -1,4 +1,4 @@
-# LoanLens
+## LoanLens
 
 LoanLens is a Java-based loan origination system for customer onboarding,
 eligibility assessment, credit review, disbursement, reporting, and core-banking
